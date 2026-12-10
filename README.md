@@ -45,8 +45,21 @@ WIF scores lower for a reason the memo shows, not hides: its largest pool held
 `src/analyze.js` deducted 10 points. An earlier test log with cross-checked
 figures against the raw source responses is in [`UJI.md`](UJI.md) (Indonesian).
 
-A ≤3-minute demo video accompanies the hackathon submission (link on the
-submission page); the memos above are exactly what the video shows being produced.
+Demo video (66 seconds, real live runs): https://www.youtube.com/watch?v=7g2GwzUDhoc
+— the memos above are exactly what the video shows being produced.
+
+## Screenshots
+
+Frames from the demo video's real live runs (6 December 2026, public endpoints,
+no API key):
+
+![Overview](docs/screenshots/00-overview.png)
+
+![BONK memo — verdict 97/100 LOW](docs/screenshots/01-memo-run.png)
+
+![BONK liquidity pools and security flags, every figure source-labelled](docs/screenshots/02-memo-detail.png)
+
+![WIF memo — pool-concentration flag deducting points](docs/screenshots/03-wif-run.png)
 
 ## Known limitations (honest)
 
