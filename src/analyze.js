@@ -22,56 +22,56 @@ export function buildFlags(ctx) {
   // --- Authority (Solana RPC) ---
   if (ctx.mintInfo) {
     if (ctx.mintInfo.mintAuthority) {
-      add('mint-authority', 'critical', 'Mint authority masih aktif',
-        'Pemilik mint masih bisa mencetak token baru tanpa batas (dilusi suplai).',
+      add('mint-authority', 'critical', 'Mint authority still active',
+        'The mint owner can still mint unlimited new tokens (supply dilution).',
         'Solana RPC getAccountInfo');
     } else {
-      add('mint-authority', 'ok', 'Mint authority sudah dicabut',
-        'Suplai tidak bisa ditambah oleh siapa pun.', 'Solana RPC getAccountInfo');
+      add('mint-authority', 'ok', 'Mint authority revoked',
+        'No one can increase the supply.', 'Solana RPC getAccountInfo');
     }
     if (ctx.mintInfo.freezeAuthority) {
-      add('freeze-authority', 'warn', 'Freeze authority masih aktif',
-        'Pemilik freeze authority bisa membekukan akun pemegang token.',
+      add('freeze-authority', 'warn', 'Freeze authority still active',
+        'The freeze authority can freeze token holder accounts.',
         'Solana RPC getAccountInfo');
     } else {
-      add('freeze-authority', 'ok', 'Freeze authority sudah dicabut',
-        'Tidak ada pihak yang bisa membekukan saldo pemegang.', 'Solana RPC getAccountInfo');
+      add('freeze-authority', 'ok', 'Freeze authority revoked',
+        'No one can freeze holder balances.', 'Solana RPC getAccountInfo');
     }
   } else {
-    add('mint-info', 'info', 'Info mint tidak terbaca',
-      'Endpoint RPC publik tidak mengembalikan data mint saat pengambilan.',
+    add('mint-info', 'info', 'Mint info unreadable',
+      'Public RPC endpoints did not return mint data at fetch time.',
       'Solana RPC getAccountInfo');
   }
 
-  // --- Konsentrasi holder (Solana RPC) ---
+  // --- Holder concentration (Solana RPC) ---
   if (ctx.holders) {
     const { top1Share, top10Share } = ctx.holders;
     if (top10Share > 0.5) {
-      add('holder-top10', 'critical', 'Top-10 holder menguasai >50% suplai',
-        `Top-10 memegang ${(top10Share * 100).toFixed(1)}% suplai beredar.`,
+      add('holder-top10', 'critical', 'Top-10 holders control >50% of supply',
+        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of circulating supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     } else if (top10Share > 0.3) {
-      add('holder-top10', 'warn', 'Top-10 holder menguasai >30% suplai',
-        `Top-10 memegang ${(top10Share * 100).toFixed(1)}% suplai beredar.`,
+      add('holder-top10', 'warn', 'Top-10 holders control >30% of supply',
+        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of circulating supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     } else {
-      add('holder-top10', 'ok', 'Konsentrasi top-10 moderat',
-        `Top-10 memegang ${(top10Share * 100).toFixed(1)}% suplai beredar.`,
+      add('holder-top10', 'ok', 'Moderate top-10 concentration',
+        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of circulating supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     }
     if (top1Share > 0.2) {
-      add('holder-top1', 'critical', 'Satu akun menguasai >20% suplai',
-        `Akun terbesar memegang ${(top1Share * 100).toFixed(1)}% suplai.`,
+      add('holder-top1', 'critical', 'One account controls >20% of supply',
+        `Largest account holds ${(top1Share * 100).toFixed(1)}% of supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     } else if (top1Share > 0.1) {
-      add('holder-top1', 'warn', 'Satu akun menguasai >10% suplai',
-        `Akun terbesar memegang ${(top1Share * 100).toFixed(1)}% suplai.`,
+      add('holder-top1', 'warn', 'One account controls >10% of supply',
+        `Largest account holds ${(top1Share * 100).toFixed(1)}% of supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     }
   } else {
-    add('holders', 'info', 'Data holder tidak tersedia dari RPC publik',
-      'getTokenLargestAccounts kena rate-limit di semua endpoint publik saat pengambilan; ' +
-        'atur SOLANA_RPC_URL (mis. Helius) untuk membaca seksi ini. Angka tidak ditebak.',
+    add('holders', 'info', 'Holder data unavailable from public RPC',
+      'getTokenLargestAccounts was rate-limited on every public endpoint at fetch time; ' +
+        'set SOLANA_RPC_URL (e.g. Helius) to read this section. Figures are never guessed.',
       'Solana RPC getTokenLargestAccounts');
   }
 
@@ -79,52 +79,52 @@ export function buildFlags(ctx) {
   if (ctx.liquidity) {
     const { totalUsd, topPoolShare, volume24hUsd } = ctx.liquidity;
     if (totalUsd < 10_000) {
-      add('liquidity', 'critical', 'Likuiditas sangat tipis (< $10rb)',
-        `Total cadangan pool teratas $${totalUsd.toLocaleString('en-US')} — slippage ekstrem, rawan rug.`,
+      add('liquidity', 'critical', 'Very thin liquidity (< $10k)',
+        `Total top-pool reserves $${totalUsd.toLocaleString('en-US')} — extreme slippage, rug-prone.`,
         'GeckoTerminal (CoinGecko Onchain)');
     } else if (totalUsd < 100_000) {
-      add('liquidity', 'warn', 'Likuiditas tipis (< $100rb)',
-        `Total cadangan pool teratas $${totalUsd.toLocaleString('en-US')}.`,
+      add('liquidity', 'warn', 'Thin liquidity (< $100k)',
+        `Total top-pool reserves $${totalUsd.toLocaleString('en-US')}.`,
         'GeckoTerminal (CoinGecko Onchain)');
     } else {
-      add('liquidity', 'ok', 'Likuiditas memadai (>= $100rb)',
-        `Total cadangan pool teratas $${totalUsd.toLocaleString('en-US')}.`,
+      add('liquidity', 'ok', 'Adequate liquidity (>= $100k)',
+        `Total top-pool reserves $${totalUsd.toLocaleString('en-US')}.`,
         'GeckoTerminal (CoinGecko Onchain)');
     }
     if (topPoolShare > 0.9) {
-      add('pool-concentration', 'warn', 'Likuiditas menumpuk di satu pool (>90%)',
-        `Pool terbesar memegang ${(topPoolShare * 100).toFixed(1)}% likuiditas yang terbaca.`,
+      add('pool-concentration', 'warn', 'Liquidity concentrated in one pool (>90%)',
+        `Largest pool holds ${(topPoolShare * 100).toFixed(1)}% of readable liquidity.`,
         'GeckoTerminal (CoinGecko Onchain)');
     }
     const ratio = totalUsd > 0 ? volume24hUsd / totalUsd : 0;
     if (ratio > 5) {
-      add('vol-liq', 'warn', 'Volume 24j > 5x likuiditas',
-        `Rasio volume/likuiditas ${ratio.toFixed(1)}x — pola churn/wash yang umum di token spekulatif.`,
+      add('vol-liq', 'warn', '24h volume > 5x liquidity',
+        `Volume/liquidity ratio ${ratio.toFixed(1)}x — churn/wash pattern common in speculative tokens.`,
         'GeckoTerminal (CoinGecko Onchain)');
     } else if (ratio < 0.01 && totalUsd > 0) {
-      add('vol-liq', 'info', 'Volume 24j nyaris nol vs likuiditas',
-        `Rasio volume/likuiditas ${ratio.toFixed(3)}x — token tidak aktif diperdagangkan.`,
+      add('vol-liq', 'info', '24h volume near zero vs liquidity',
+        `Volume/liquidity ratio ${ratio.toFixed(3)}x — token is not actively traded.`,
         'GeckoTerminal (CoinGecko Onchain)');
     }
   } else {
-    add('liquidity', 'info', 'Data pool tidak tersedia',
-      'Token tidak ditemukan di GeckoTerminal saat pengambilan.', 'GeckoTerminal (CoinGecko Onchain)');
+    add('liquidity', 'info', 'Pool data unavailable',
+      'Token not found on GeckoTerminal at fetch time.', 'GeckoTerminal (CoinGecko Onchain)');
   }
 
   // --- Listing & volatilitas (CoinGecko REST) ---
   if (!ctx.coinListed) {
-    add('cg-listing', 'info', 'Belum terdaftar di CoinGecko utama',
-      'Token hanya terbaca on-chain; belum ada halaman CoinGecko (kurasi belum lolos).',
+    add('cg-listing', 'info', 'Not listed on main CoinGecko',
+      'Token is only readable on-chain; no CoinGecko page yet (not curated).',
       'CoinGecko REST /coins/solana/contract');
   }
   if (ctx.priceChange24h != null && Math.abs(ctx.priceChange24h) > 50) {
-    add('volatility', 'warn', 'Pergerakan harga 24j ekstrem (>50%)',
-      `Perubahan 24j ${ctx.priceChange24h.toFixed(1)}%.`, 'CoinGecko REST market_data');
+    add('volatility', 'warn', 'Extreme 24h price move (>50%)',
+      `24h change ${ctx.priceChange24h.toFixed(1)}%.`, 'CoinGecko REST market_data');
   }
 
   // --- Skor risiko deterministik ---
   const breakdown = flags.map((f) => ({ id: f.id, level: f.level, penalty: PENALTY[f.level] }));
   const score = Math.max(0, 100 - breakdown.reduce((s, b) => s + b.penalty, 0));
-  const band = score >= 80 ? 'RENDAH' : score >= 55 ? 'SEDANG' : score >= 30 ? 'TINGGI' : 'SANGAT TINGGI';
+  const band = score >= 80 ? 'LOW' : score >= 55 ? 'MEDIUM' : score >= 30 ? 'HIGH' : 'VERY HIGH';
   return { flags, score, band, breakdown };
 }

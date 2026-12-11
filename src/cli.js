@@ -8,7 +8,7 @@ const mint = args.find((a) => !a.startsWith('--'));
 const asJson = args.includes('--json');
 
 if (!mint) {
-  console.error('Pakai: node src/cli.js <alamat-mint-solana> [--json]');
+  console.error('Usage: node src/cli.js <solana-mint-address> [--json]');
   process.exit(2);
 }
 
@@ -16,6 +16,6 @@ try {
   const memo = await runDueDiligence(mint);
   console.log(asJson ? JSON.stringify(memo, null, 2) : renderMarkdown(memo));
 } catch (e) {
-  console.error(`Gagal: ${e.message}`);
+  console.error(`Failed: ${e.message}`);
   process.exit(1);
 }

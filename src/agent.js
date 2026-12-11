@@ -22,7 +22,7 @@ export const fmtPct = (n) => (n == null || Number.isNaN(n) ? '—' : `${Number(n
 export const fmtNum = (n) => (n == null || Number.isNaN(n) ? '—' : Number(n).toLocaleString('en-US'));
 
 export async function runDueDiligence(mint) {
-  if (!MINT_RE.test(mint)) throw new Error(`Alamat mint tidak valid: ${mint}`);
+  if (!MINT_RE.test(mint)) throw new Error(`Invalid mint address: ${mint}`);
   const generatedAt = new Date().toISOString();
   const sources = [];
   const src = (label, url) => sources.push({ label, url });
@@ -80,7 +80,7 @@ export async function runDueDiligence(mint) {
       }
     : null;
 
-  // 5) Pembanding se-kategori dari CoinGecko.
+  // 5) Category peers dari CoinGecko.
   //    Kategori CoinGecko berisi banyak label ekosistem chain lain (token multi-chain);
   //    untuk token Solana, utamakan kategori Solana/meme dan hindari ekosistem chain lain.
   const rankCategory = (name) => {
@@ -140,19 +140,19 @@ export async function runDueDiligence(mint) {
       image: coin?.image?.small ?? gtAttr?.image_url ?? null,
     },
     priceFigures: [
-      fig('Harga (USD)', fmtUsd(md?.current_price?.usd ?? (gtAttr ? Number(gtAttr.price_usd) : null)),
+      fig('Price (USD)', fmtUsd(md?.current_price?.usd ?? (gtAttr ? Number(gtAttr.price_usd) : null)),
         md ? 'CoinGecko REST' : 'GeckoTerminal', cg.url ?? gtToken.url),
-      fig('Perubahan 24 jam', fmtPct(md?.price_change_percentage_24h), 'CoinGecko REST', cg.url),
-      fig('Perubahan 7 hari', fmtPct(md?.price_change_percentage_7d), 'CoinGecko REST', cg.url),
-      fig('Perubahan 30 hari', fmtPct(md?.price_change_percentage_30d), 'CoinGecko REST', cg.url),
+      fig('24h change', fmtPct(md?.price_change_percentage_24h), 'CoinGecko REST', cg.url),
+      fig('7d change', fmtPct(md?.price_change_percentage_7d), 'CoinGecko REST', cg.url),
+      fig('30d change', fmtPct(md?.price_change_percentage_30d), 'CoinGecko REST', cg.url),
       fig('Market cap', fmtUsd(md?.market_cap?.usd ?? (gtAttr ? Number(gtAttr.market_cap_usd) : null)),
         md ? 'CoinGecko REST' : 'GeckoTerminal', cg.url ?? gtToken.url),
       fig('FDV', fmtUsd(md?.fully_diluted_valuation?.usd ?? (gtAttr ? Number(gtAttr.fdv_usd) : null)),
         md ? 'CoinGecko REST' : 'GeckoTerminal', cg.url ?? gtToken.url),
       fig('ATH', md ? `${fmtUsd(md.ath?.usd)} (${String(md.ath_date?.usd ?? '').slice(0, 10)})` : '—',
         'CoinGecko REST', cg.url),
-      fig('Volume 24j (token)', fmtUsd(tokenVol24 || null), 'GeckoTerminal', gtToken.url),
-      fig('Suplai beredar (RPC)', supplyUi != null ? fmtNum(supplyUi) : '—', 'Solana RPC', mintInfoRes.endpoint),
+      fig('24h volume (token)', fmtUsd(tokenVol24 || null), 'GeckoTerminal', gtToken.url),
+      fig('Circulating supply (RPC)', supplyUi != null ? fmtNum(supplyUi) : '—', 'Solana RPC', mintInfoRes.endpoint),
     ],
     pools,
     liquidity,

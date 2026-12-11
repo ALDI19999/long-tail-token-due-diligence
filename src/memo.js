@@ -15,52 +15,52 @@ const fmtPrice = (n) => {
 
 export function renderMarkdown(m) {
   const L = [];
-  L.push(`# Memo Due-Diligence — ${m.identity.name} (${m.identity.symbol})`);
+  L.push(`# Due-Diligence Memo — ${m.identity.name} (${m.identity.symbol})`);
   L.push('');
   L.push(`- Mint (Solana): \`${m.mint}\``);
-  L.push(`- CoinGecko ID: ${m.identity.coingeckoId ?? '— (belum terdaftar di CoinGecko utama)'}`);
-  L.push(`- Kategori: ${m.identity.categories.join(', ') || '—'}`);
-  L.push(`- Dibuat: ${m.generatedAt}`);
+  L.push(`- CoinGecko ID: ${m.identity.coingeckoId ?? '— (not listed on main CoinGecko)'}`);
+  L.push(`- Categories: ${m.identity.categories.join(', ') || '—'}`);
+  L.push(`- Generated: ${m.generatedAt}`);
   L.push('');
-  L.push(`## Vonis risiko: ${m.risk.band} — skor ${m.risk.score}/100`);
+  L.push(`## Risk verdict: ${m.risk.band} — score ${m.risk.score}/100`);
   L.push('');
-  L.push('## Harga & riwayat');
-  for (const f of m.priceFigures) L.push(`- ${f.label}: **${f.value}** _(sumber: ${f.source})_`);
+  L.push('## Price & history');
+  for (const f of m.priceFigures) L.push(`- ${f.label}: **${f.value}** _(source: ${f.source})_`);
   L.push('');
-  L.push('## Likuiditas (pool teratas)');
+  L.push('## Liquidity (top pools)');
   if (m.pools.length) {
-    L.push('| Pool | DEX | Cadangan USD | Volume 24j | Dibuat |');
+    L.push('| Pool | DEX | Reserves USD | 24h volume | Created |');
     L.push('|---|---|---:|---:|---|');
     for (const p of m.pools) {
       L.push(`| ${p.name ?? p.address} | ${p.dex ?? '—'} | $${p.reserveUsd.toLocaleString('en-US')} | $${p.volume24hUsd.toLocaleString('en-US')} | ${String(p.createdAt ?? '—').slice(0, 10)} |`);
     }
-  } else L.push('_Tidak ada data pool dari GeckoTerminal._');
+  } else L.push('_No pool data from GeckoTerminal._');
   L.push('');
-  L.push('## Konsentrasi holder');
+  L.push('## Holder concentration');
   if (m.holders) {
-    L.push(`- Top-1: **${(m.holders.top1Share * 100).toFixed(2)}%** suplai`);
-    L.push(`- Top-10: **${(m.holders.top10Share * 100).toFixed(2)}%** suplai`);
-    L.push(`- Top-20: **${(m.holders.top20Share * 100).toFixed(2)}%** suplai`);
-  } else L.push('_Data holder tidak tersedia dari RPC publik saat pengambilan (rate-limit) — tidak ditebak._');
+    L.push(`- Top-1: **${(m.holders.top1Share * 100).toFixed(2)}%** of supply`);
+    L.push(`- Top-10: **${(m.holders.top10Share * 100).toFixed(2)}%** of supply`);
+    L.push(`- Top-20: **${(m.holders.top20Share * 100).toFixed(2)}%** of supply`);
+  } else L.push('_Holder data unavailable from public RPC saat pengambilan (rate-limit) — tidak ditebak._');
   L.push('');
-  L.push('## Flag keamanan (aturan deterministik)');
-  for (const f of m.flags) L.push(`- ${flagIcon(f.level)} **${f.title}** — ${f.evidence} _(sumber: ${f.source})_`);
+  L.push('## Security flags (deterministic rules)');
+  for (const f of m.flags) L.push(`- ${flagIcon(f.level)} **${f.title}** — ${f.evidence} _(source: ${f.source})_`);
   L.push('');
-  L.push(`## Pembanding se-kategori${m.peerCategory ? ` (${m.peerCategory})` : ''}`);
+  L.push(`## Category peers${m.peerCategory ? ` (${m.peerCategory})` : ''}`);
   if (m.peers.length) {
-    L.push('| # | Token | Harga | Market cap | 24j |');
+    L.push('| # | Token | Price | Market cap | 24h |');
     L.push('|---:|---|---:|---:|---:|');
     m.peers.forEach((p, i) => {
       L.push(`| ${i + 1} | ${p.name} (${p.symbol}) | ${fmtPrice(p.priceUsd)} | $${Number(p.marketCapUsd ?? 0).toLocaleString('en-US')} | ${p.change24h == null ? '—' : p.change24h.toFixed(2) + '%'} |`);
     });
-    L.push(m.subjectRank ? `\nPosisi token subjek di kategori: **#${m.subjectRank}** by market cap.` : '\nToken subjek tidak masuk 10 besar kategorinya by market cap.');
-  } else L.push('_Tidak ada data kategori/pembanding dari CoinGecko._');
+    L.push(m.subjectRank ? `\nSubject rank in category: **#${m.subjectRank}** by market cap.` : '\nSubject is not in its category top 10 by market cap.');
+  } else L.push('_No category/peer data from CoinGecko._');
   L.push('');
-  L.push('## Sumber (diambil ' + m.generatedAt + ')');
+  L.push('## Sources (fetched ' + m.generatedAt + ')');
   for (const s of m.sources) L.push(`- ${s.label}: ${s.url}`);
   L.push('');
   L.push('---');
-  L.push('Data by CoinGecko API · Data on-chain via Solana JSON-RPC · Memo ini bukan saran keuangan.');
+  L.push('Data by CoinGecko API · On-chain data via Solana JSON-RPC · This memo is not financial advice.');
   return L.join('\n');
 }
 
@@ -78,26 +78,26 @@ export function renderHtml(m) {
     .map((p, i) => `<tr><td>${i + 1}</td><td>${esc(p.name)} (${esc(p.symbol)})</td><td>${fmtPrice(p.priceUsd)}</td><td>$${Number(p.marketCapUsd ?? 0).toLocaleString('en-US')}</td><td>${p.change24h == null ? '—' : p.change24h.toFixed(2) + '%'}</td></tr>`)
     .join('');
   const holderBlock = m.holders
-    ? `<p>Top-1: <strong>${(m.holders.top1Share * 100).toFixed(2)}%</strong> · Top-10: <strong>${(m.holders.top10Share * 100).toFixed(2)}%</strong> · Top-20: <strong>${(m.holders.top20Share * 100).toFixed(2)}%</strong> suplai</p>`
-    : '<p><em>Data holder tidak tersedia dari RPC publik saat pengambilan (rate-limit) — tidak ditebak.</em></p>';
+    ? `<p>Top-1: <strong>${(m.holders.top1Share * 100).toFixed(2)}%</strong> · Top-10: <strong>${(m.holders.top10Share * 100).toFixed(2)}%</strong> · Top-20: <strong>${(m.holders.top20Share * 100).toFixed(2)}%</strong> of supply</p>`
+    : '<p><em>Holder data unavailable from public RPC saat pengambilan (rate-limit) — tidak ditebak.</em></p>';
   const srcList = m.sources.map((s) => `<li>${esc(s.label)}: <a href="${esc(s.url)}">${esc(s.url)}</a></li>`).join('');
 
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8">
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Memo — ${esc(m.identity.name)} (${esc(m.identity.symbol)})</title>
 <style>body{font-family:system-ui,sans-serif;max-width:860px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#1c2430}
 table{border-collapse:collapse;width:100%;margin:.5rem 0 1rem}td,th{border:1px solid #d5dbe3;padding:.35rem .5rem;text-align:left;font-size:.92rem}
 .src{color:#66707c;font-size:.82rem}.verdict{font-size:1.15rem}footer{margin-top:2rem;color:#66707c;font-size:.85rem}</style></head><body>
-<h1>Memo Due-Diligence — ${esc(m.identity.name)} (${esc(m.identity.symbol)})</h1>
-<p>Mint: <code>${esc(m.mint)}</code> · CoinGecko ID: ${esc(m.identity.coingeckoId ?? '—')} · Dibuat: ${esc(m.generatedAt)}</p>
-<p class="verdict">Vonis risiko: <strong>${esc(m.risk.band)}</strong> — skor <strong>${m.risk.score}/100</strong></p>
-<h2>Harga &amp; riwayat</h2><table>${figRows}</table>
-<h2>Likuiditas (pool teratas)</h2>${m.pools.length ? `<table><tr><th>Pool</th><th>DEX</th><th>Cadangan USD</th><th>Volume 24j</th><th>Dibuat</th></tr>${poolRows}</table>` : '<p><em>Tidak ada data pool.</em></p>'}
-<h2>Konsentrasi holder</h2>${holderBlock}
-<h2>Flag keamanan (aturan deterministik)</h2><ul>${flagRows}</ul>
-<h2>Pembanding se-kategori${m.peerCategory ? ` (${esc(m.peerCategory)})` : ''}</h2>
-${m.peers.length ? `<table><tr><th>#</th><th>Token</th><th>Harga</th><th>Market cap</th><th>24j</th></tr>${peerRows}</table>${m.subjectRank ? `<p>Posisi token subjek: <strong>#${m.subjectRank}</strong> by market cap.</p>` : '<p>Token subjek tidak masuk 10 besar kategorinya.</p>'}` : '<p><em>Tidak ada data kategori.</em></p>'}
-<h2>Sumber</h2><ul>${srcList}</ul>
-<footer>Data by CoinGecko API · Data on-chain via Solana JSON-RPC · Memo ini bukan saran keuangan.</footer>
+<h1>Due-Diligence Memo — ${esc(m.identity.name)} (${esc(m.identity.symbol)})</h1>
+<p>Mint: <code>${esc(m.mint)}</code> · CoinGecko ID: ${esc(m.identity.coingeckoId ?? '—')} · Generated: ${esc(m.generatedAt)}</p>
+<p class="verdict">Risk verdict: <strong>${esc(m.risk.band)}</strong> — score <strong>${m.risk.score}/100</strong></p>
+<h2>Price &amp; history</h2><table>${figRows}</table>
+<h2>Liquidity (top pools)</h2>${m.pools.length ? `<table><tr><th>Pool</th><th>DEX</th><th>Reserves USD</th><th>24h volume</th><th>Created</th></tr>${poolRows}</table>` : '<p><em>No pool data.</em></p>'}
+<h2>Holder concentration</h2>${holderBlock}
+<h2>Security flags (deterministic rules)</h2><ul>${flagRows}</ul>
+<h2>Category peers${m.peerCategory ? ` (${esc(m.peerCategory)})` : ''}</h2>
+${m.peers.length ? `<table><tr><th>#</th><th>Token</th><th>Price</th><th>Market cap</th><th>24h</th></tr>${peerRows}</table>${m.subjectRank ? `<p>Subject rank: <strong>#${m.subjectRank}</strong> by market cap.</p>` : '<p>Subject is not in its category top 10.</p>'}` : '<p><em>No category data.</em></p>'}
+<h2>Sources</h2><ul>${srcList}</ul>
+<footer>Data by CoinGecko API · On-chain data via Solana JSON-RPC · This memo is not financial advice.</footer>
 </body></html>`;
 }

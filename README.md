@@ -32,7 +32,12 @@ That grounding discipline is the product.
 ## Live example memos (real runs — 6 December 2026, public endpoints, no API key)
 
 These are unedited outputs of the commands in Quick start below, run live against
-CoinGecko + Solana mainnet. Full memos in [`examples/`](examples/):
+CoinGecko + Solana mainnet on 6 December 2026. Note on language: the committed
+example memos retain the original Indonesian UI labels from that run (e.g.
+"Vonis risiko: RENDAH"); the judge-facing output was translated to English
+afterwards, so a fresh run today prints the same fields, scores and sources in
+English ("Risk verdict: LOW"). The examples are kept exactly as produced rather
+than rewritten after the fact. Full memos in [`examples/`](examples/):
 
 | Token | Mint | Risk verdict | Market cap at run time |
 |---|---|---|---|

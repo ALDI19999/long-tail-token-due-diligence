@@ -17,7 +17,7 @@ async function memoFor(mint) {
   return memo;
 }
 
-const home = `<!doctype html><html lang="id"><head><meta charset="utf-8">
+const home = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Token Due-Diligence Agent</title>
 <style>body{font-family:system-ui,sans-serif;max-width:720px;margin:3rem auto;padding:0 1rem;line-height:1.55;color:#1c2430}
@@ -44,7 +44,7 @@ const server = createServer(async (req, res) => {
       const mint = (url.searchParams.get('mint') ?? '').trim();
       if (!mint) {
         res.writeHead(400, { 'content-type': 'text/plain' });
-        return res.end('Parameter mint wajib diisi.');
+        return res.end('The mint parameter is required.');
       }
       const memo = await memoFor(mint);
       if (url.pathname === '/api/memo') {
