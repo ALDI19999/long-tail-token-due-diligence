@@ -12,6 +12,10 @@ import { getMintInfo, getTokenSupply, getLargestAccounts } from './solana.js';
 import { buildFlags } from './analyze.js';
 
 const MINT_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+export const isValidMint = (mint) => MINT_RE.test(mint ?? '');
+// Null-safe numeric coercion: Number(null) === 0 would fabricate a $0 figure
+// for an unlisted token whose source field is simply absent.
+export const numOrNull = (v) => (v == null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
 
 export const fmtUsd = (n) => {
   if (n == null || Number.isNaN(n)) return '—';
@@ -31,7 +35,7 @@ export async function runDueDiligence(mint) {
   const [gtToken, gtPools, mintInfoRes] = await Promise.all([
     getOnchainToken(mint).catch(() => ({ data: null, url: null })),
     getTopPools(mint).catch(() => ({ data: [], url: null })),
-    getMintInfo(mint).catch(() => ({ data: null, endpoint: null })),
+    getMintInfo(mint).catch(() => ({ data: null, endpoint: null, status: 'unavailable' })),
   ]);
   if (gtToken.url) src('GeckoTerminal — token', gtToken.url);
   if (gtPools.url) src('GeckoTerminal — pools', gtPools.url);
@@ -47,10 +51,15 @@ export async function runDueDiligence(mint) {
   const md = coin?.market_data ?? null;
 
   // 3) Suplai + holder terbesar dari RPC (holder boleh gagal kena rate-limit -> null, ditandai).
-  const supplyRes = await getTokenSupply(mint).catch(() => ({ data: null }));
+  const notMint = mintInfoRes.status === 'not-mint';
+  const supplyRes = notMint
+    ? { data: null, endpoint: null }
+    : await getTokenSupply(mint).catch(() => ({ data: null, endpoint: null }));
   const supplyUi = supplyRes.data?.uiAmount ?? null;
+  if (supplyRes.endpoint) src('Solana RPC — total supply', supplyRes.endpoint);
   let holders = null;
   try {
+    if (notMint) throw new Error('not a mint account');
     const largest = await getLargestAccounts(mint);
     if (supplyUi && largest.data.length) {
       const sum = (arr) => arr.reduce((s, a) => s + a.uiAmount, 0);
@@ -72,14 +81,13 @@ export async function runDueDiligence(mint) {
   // 4) Likuiditas dari pool GeckoTerminal.
   const pools = gtPools.data ?? [];
   const liqTotal = pools.reduce((s, p) => s + p.reserveUsd, 0);
-  const tokenVol24 = gtToken.data?.attributes?.volume_usd?.h24
-    ? Number(gtToken.data.attributes.volume_usd.h24)
-    : pools.reduce((s, p) => s + p.volume24hUsd, 0);
+  const gtVol24 = numOrNull(gtToken.data?.attributes?.volume_usd?.h24);
+  const tokenVol24 = gtVol24 ?? (pools.length ? pools.reduce((s, p) => s + p.volume24hUsd, 0) : null);
   const liquidity = pools.length
     ? {
         totalUsd: liqTotal,
         topPoolShare: liqTotal > 0 ? pools[0].reserveUsd / liqTotal : 0,
-        volume24hUsd: tokenVol24,
+        volume24hUsd: tokenVol24 ?? 0,
         poolCount: pools.length,
       }
     : null;
@@ -102,7 +110,9 @@ export async function runDueDiligence(mint) {
   let peerCategory = null;
   let subjectRank = null;
   for (const name of categories) {
-    const id = await getCategoryId(name).catch(() => null);
+    const cat = await getCategoryId(name).catch(() => null);
+    if (cat?.url && !sources.some((s) => s.url === cat.url)) src('CoinGecko — categories list', cat.url);
+    const id = cat?.id ?? null;
     if (!id) continue;
     const res = await getCategoryPeers(id).catch(() => null);
     if (!res?.data?.length) continue;
@@ -124,6 +134,7 @@ export async function runDueDiligence(mint) {
   // 6) Flag + skor deterministik.
   const { flags, score, band, breakdown } = buildFlags({
     mintInfo: mintInfoRes.data,
+    mintStatus: mintInfoRes.status ?? (mintInfoRes.data ? 'ok' : 'unavailable'),
     holders,
     liquidity,
     coinListed: Boolean(coin),
@@ -145,23 +156,30 @@ export async function runDueDiligence(mint) {
       image: coin?.image?.small ?? gtAttr?.image_url ?? null,
     },
     priceFigures: [
-      fig('Price (USD)', fmtUsd(md?.current_price?.usd ?? (gtAttr ? Number(gtAttr.price_usd) : null)),
-        md ? 'CoinGecko REST' : 'GeckoTerminal', cg.url ?? gtToken.url),
+      fig('Price (USD)', fmtUsd(md?.current_price?.usd ?? numOrNull(gtAttr?.price_usd)),
+        md ? 'CoinGecko REST' : 'GeckoTerminal', md ? cg.url : gtToken.url),
       fig('24h change', fmtPct(md?.price_change_percentage_24h), 'CoinGecko REST', cg.url),
       fig('7d change', fmtPct(md?.price_change_percentage_7d), 'CoinGecko REST', cg.url),
       fig('30d change', fmtPct(md?.price_change_percentage_30d), 'CoinGecko REST', cg.url),
-      fig('Market cap', fmtUsd(md?.market_cap?.usd ?? (gtAttr ? Number(gtAttr.market_cap_usd) : null)),
-        md ? 'CoinGecko REST' : 'GeckoTerminal', cg.url ?? gtToken.url),
-      fig('FDV', fmtUsd(md?.fully_diluted_valuation?.usd ?? (gtAttr ? Number(gtAttr.fdv_usd) : null)),
-        md ? 'CoinGecko REST' : 'GeckoTerminal', cg.url ?? gtToken.url),
-      fig('ATH', md ? `${fmtUsd(md.ath?.usd)} (${String(md.ath_date?.usd ?? '').slice(0, 10)})` : '—',
+      fig('Market cap', fmtUsd(md?.market_cap?.usd ?? numOrNull(gtAttr?.market_cap_usd)),
+        md ? 'CoinGecko REST' : 'GeckoTerminal', md ? cg.url : gtToken.url),
+      fig('FDV', fmtUsd(md?.fully_diluted_valuation?.usd ?? numOrNull(gtAttr?.fdv_usd)),
+        md ? 'CoinGecko REST' : 'GeckoTerminal', md ? cg.url : gtToken.url),
+      fig('ATH', md?.ath?.usd != null
+        ? fmtUsd(md.ath.usd) + (md.ath_date?.usd ? ` (${String(md.ath_date.usd).slice(0, 10)})` : '')
+        : '—',
         'CoinGecko REST', cg.url),
-      fig('24h volume (token)', fmtUsd(tokenVol24 || null), 'GeckoTerminal', gtToken.url),
-      fig('Total supply (RPC)', supplyUi != null ? fmtNum(supplyUi) : '—', 'Solana RPC', mintInfoRes.endpoint),
+      fig('24h volume (token)', fmtUsd(tokenVol24), 'GeckoTerminal', gtToken.url ?? gtPools.url),
+      fig('Total supply (RPC)', supplyUi != null ? fmtNum(supplyUi) : '—', 'Solana RPC', supplyRes.endpoint ?? mintInfoRes.endpoint),
     ],
     pools,
     liquidity,
     holders,
+    holdersNote: holders
+      ? null
+      : notMint
+        ? 'Not applicable — this address is not a mint account.'
+        : 'Holder data unavailable from public RPC at fetch time (rate-limited) — never guessed.',
     mintInfo: mintInfoRes.data,
     peers,
     peerCategory,

@@ -56,18 +56,25 @@ figures against the raw source responses is in [`UJI.md`](UJI.md) (Indonesian).
 Demo video (66 seconds, real live runs): https://www.youtube.com/watch?v=7g2GwzUDhoc
 — the memos above are exactly what the video shows being produced.
 
+Re-verified live on 15 December 2026 from a clean clone (keyless): BONK again
+**97/100 — LOW** in ~19 s, and an unknown/non-mint address
+(`11111111111111111111111111111111`) capped at **29/100 — INSUFFICIENT DATA**
+in ~5 s, with every figure carrying a clickable link to the exact source URL
+fetched. The score breakdown is printed in the memo (e.g.
+`100 − 3 (holders) = 97`), so any verdict can be re-derived by hand from
+`src/analyze.js`.
+
 ## Screenshots
 
-Frames from the demo video's real live runs (6 December 2026, public endpoints,
-no API key):
+The web UI from real live runs (15 December 2026, public endpoints, no API key):
 
-![Overview](docs/screenshots/00-overview.png)
+![Web UI — paste a mint, every figure linked to its source](docs/screenshots/00-overview.png)
 
-![BONK memo — verdict 97/100 LOW](docs/screenshots/01-memo-run.png)
+![BONK memo — verdict 97/100 LOW with score breakdown and per-figure source links](docs/screenshots/01-memo-run.png)
 
-![BONK liquidity pools and security flags, every figure source-labelled](docs/screenshots/02-memo-detail.png)
+![BONK liquidity pools, security flags and category peers](docs/screenshots/02-memo-detail.png)
 
-![WIF memo — pool-concentration flag deducting points](docs/screenshots/03-wif-run.png)
+![Unknown address — capped at 29/100 INSUFFICIENT DATA, never low risk](docs/screenshots/03-unknown-run.png)
 
 ## Known limitations (honest)
 
@@ -81,6 +88,9 @@ no API key):
   includes DEX pool vaults and other program accounts, so top-1/10/20
   shares can overstate human holder concentration; the memo reports the
   raw on-chain shares; it does not de-duplicate pool accounts.
+- **Liquidity is the top-10 pools by reserves** (first GeckoTerminal page,
+  sorted client-side); pool-concentration shares use that readable total as
+  the denominator, which the memo states.
 - **Category rank is top-10 only.** Peer benchmarking reads the category
   top 10 by market cap; a subject outside it is reported as not in the
   top 10, not assigned an invented exact rank.
@@ -93,18 +103,29 @@ no API key):
 Requirements: Node.js ≥ 20. No dependencies to install.
 
 ```bash
-# Offline tests — deterministic rules + English memo/UI, no network, no key (6/6)
+git clone https://github.com/ALDI19999/long-tail-token-due-diligence.git
+cd long-tail-token-due-diligence
+
+# Offline tests — deterministic rules, source links, anti-fabrication (9/9)
 npm test
 
-# CLI — print a Markdown memo
+# CLI — print a Markdown memo (keyless run takes ~15–25 s; expect
+# "Risk verdict: LOW — score 97/100" for BONK, live figures will differ)
 node src/cli.js DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
 
 # CLI — machine-readable JSON
 node src/cli.js DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 --json
 
+# Kill-test — an unknown/non-mint address must cap at INSUFFICIENT DATA (≤29)
+node src/cli.js 11111111111111111111111111111111
+
 # Web UI — form + rendered memo at http://localhost:8787
 node src/server.js
 ```
+
+Every fetch has a timeout (10 s CoinGecko/GeckoTerminal, 8 s per RPC
+attempt), so a rate-limited source degrades to an explicit "unavailable"
+flag instead of hanging the memo.
 
 Optional configuration: copy `.env.example` to `.env`.
 
@@ -127,7 +148,7 @@ CoinGecko data drives almost every section of the memo:
 | Onchain (GeckoTerminal) | `GET /networks/solana/tokens/{mint}/pools` | pool liquidity, per-pool volume, pool age, DEX |
 
 Every figure in the memo carries its source label and the exact URL fetched
-(listed in the memo's "Sources" section). Attribution: **Data by CoinGecko API** —
+(listed in the memo's "Sources" section). Attribution: [**Data by CoinGecko API**](https://www.coingecko.com) —
 shown on every memo, CLI and web.
 
 ## How Solana is used
@@ -151,7 +172,10 @@ src/analyze.js    deterministic flag rules + risk score — read the rules yours
 src/memo.js       memo renderers (Markdown + HTML)
 src/agent.js      orchestrator: mint -> memo
 src/cli.js        CLI entry
-src/server.js     thin web UI + JSON API (60s cache per mint)
+src/app.js        shared web handler (60s cache per mint)
+src/server.js     local web UI entry (node src/server.js)
+api/index.js      hosted-demo entry — same handler, no separate demo build
+test/offline.test.js  offline tests (npm test, 9/9)
 ```
 
 ## Notes
@@ -161,4 +185,4 @@ src/server.js     thin web UI + JSON API (60s cache per mint)
 
 ---
 
-Data by CoinGecko API
+[Data by CoinGecko API](https://www.coingecko.com)

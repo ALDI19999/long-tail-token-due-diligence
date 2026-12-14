@@ -12,6 +12,7 @@ async function rpcCall(method, params) {
       try {
         const res = await fetch(url, {
           method: 'POST',
+          signal: AbortSignal.timeout(8_000),
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
         });
@@ -33,8 +34,11 @@ async function rpcCall(method, params) {
 // Info mint: decimals, suplai mentah, mintAuthority, freezeAuthority.
 export async function getMintInfo(mint) {
   const { data, endpoint } = await rpcCall('getAccountInfo', [mint, { encoding: 'jsonParsed' }]);
-  const info = data?.value?.data?.parsed?.info ?? null;
-  if (!info) return { data: null, endpoint };
+  const parsed = data?.value?.data?.parsed ?? null;
+  const info = parsed?.info ?? null;
+  // A wallet/program account parses too, but is not a mint: never read its
+  // missing authority fields as "revoked".
+  if (!info || parsed?.type !== 'mint') return { data: null, endpoint, status: 'not-mint' };
   return {
     data: {
       decimals: info.decimals,
@@ -44,6 +48,7 @@ export async function getMintInfo(mint) {
       tokenProgram: data?.value?.data?.program ?? null,
     },
     endpoint,
+    status: 'ok',
   };
 }
 

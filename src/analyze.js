@@ -20,7 +20,12 @@ export function buildFlags(ctx) {
     flags.push({ id, level, title, evidence, source });
 
   // --- Authority (Solana RPC) ---
-  if (ctx.mintInfo) {
+  if (ctx.mintStatus === 'not-mint') {
+    add('not-mint', 'critical', 'Address is not a Solana mint account',
+      'getAccountInfo returned no mint account for this address, so there is ' +
+        'no token supply or authority to verify.',
+      'Solana RPC getAccountInfo');
+  } else if (ctx.mintInfo) {
     if (ctx.mintInfo.mintAuthority) {
       add('mint-authority', 'critical', 'Mint authority still active',
         'The mint owner can still mint unlimited new tokens (supply dilution).',
@@ -68,7 +73,7 @@ export function buildFlags(ctx) {
         `Largest account holds ${(top1Share * 100).toFixed(1)}% of supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     }
-  } else {
+  } else if (ctx.mintStatus !== 'not-mint') {
     add('holders', 'info', 'Holder data unavailable from public RPC',
       'getTokenLargestAccounts returned no data from the public endpoints at fetch time; ' +
         'set SOLANA_RPC_URL (e.g. Helius) to read this section. Figures are never guessed.',

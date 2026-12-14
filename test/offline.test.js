@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFlags } from '../src/analyze.js';
 import { renderMarkdown, renderHtml } from '../src/memo.js';
+import { numOrNull, isValidMint } from '../src/agent.js';
 import { readFileSync } from 'node:fs';
 
 const cleanCtx = {
@@ -77,7 +78,46 @@ test('failed CoinGecko lookup is unknown listing, never claimed unlisted', () =>
 });
 
 test('web UI home and error strings are English', () => {
-  const serverSrc = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  const serverSrc = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
   assert.doesNotMatch(serverSrc, /Masukkan|Contoh:|Susun memo|Gagal menyusun|Bukan saran/);
   assert.match(serverSrc, /Enter a Solana token mint address/);
+});
+
+test('absent source fields stay absent — never a fabricated $0', () => {
+  assert.equal(numOrNull(null), null);
+  assert.equal(numOrNull(undefined), null);
+  assert.equal(numOrNull(''), null);
+  assert.equal(numOrNull('0'), 0);
+  assert.equal(numOrNull('1.5'), 1.5);
+  assert.ok(isValidMint('DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263'));
+  assert.ok(!isValidMint('not-a-mint'));
+});
+
+test('non-mint address is flagged as such, not as revoked authorities', () => {
+  const r = buildFlags({ mintInfo: null, mintStatus: 'not-mint', holders: null, liquidity: null, coinListed: false, priceChange24h: null });
+  assert.ok(r.flags.some((f) => f.id === 'not-mint' && f.level === 'critical'));
+  assert.ok(!r.flags.some((f) => /revoked/.test(f.title)));
+  assert.ok(!r.flags.some((f) => f.id === 'holders'));
+  assert.equal(r.band, 'INSUFFICIENT DATA');
+  assert.ok(r.score <= 29);
+});
+
+test('every figure carries a clickable source link and the score breakdown', () => {
+  const r = buildFlags({ ...cleanCtx, holders: null });
+  const m = {
+    identity: { name: 'Test', symbol: 'T', coingeckoId: 'test', categories: [] },
+    mint: 'MINT', generatedAt: '2026-12-15T00:00:00Z',
+    risk: { band: r.band, score: r.score, breakdown: r.breakdown },
+    priceFigures: [{ label: 'Price (USD)', value: '$1', source: 'CoinGecko REST', url: 'https://api.coingecko.com/api/v3/coins/solana/contract/MINT' }],
+    pools: [{ name: 'T / SOL', address: 'P', dex: 'orca', reserveUsd: 1, volume24hUsd: 2, createdAt: '2026-01-01', url: 'https://www.geckoterminal.com/solana/pools/P' }],
+    holders: null, flags: r.flags, peerCategory: null, peers: [], subjectRank: null,
+    sources: [{ label: 'CoinGecko', url: 'https://api.coingecko.com/x' }],
+  };
+  const md = renderMarkdown(m);
+  assert.match(md, /\[CoinGecko REST\]\(https:\/\/api\.coingecko\.com/);
+  assert.match(md, /Score breakdown: 100 − 3 \(holders\) = 97/);
+  assert.match(md, /\[Data by CoinGecko API\]\(https:\/\/www\.coingecko\.com\)/);
+  const html = renderHtml(m);
+  assert.match(html, /<a href="https:\/\/api\.coingecko\.com[^"]*">CoinGecko REST<\/a>/);
+  assert.match(html, /Score breakdown/);
 });

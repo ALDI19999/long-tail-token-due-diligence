@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/", "destination": "/api/index?__path=/" },
+    { "source": "/memo", "destination": "/api/index?__path=/memo" },
+    { "source": "/api/memo", "destination": "/api/index?__path=/api/memo" }
+  ]
+}

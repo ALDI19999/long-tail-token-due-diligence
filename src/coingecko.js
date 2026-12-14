@@ -10,7 +10,7 @@ async function fetchJson(url, headers = {}, tries = 3) {
   let lastErr;
   for (let i = 0; i < tries; i++) {
     try {
-      const res = await fetch(url, { headers: { accept: 'application/json', ...headers } });
+      const res = await fetch(url, { headers: { accept: 'application/json', ...headers }, signal: AbortSignal.timeout(10_000) });
       if (res.status === 429 || res.status >= 500) {
         await sleep(1200 * (i + 1));
         lastErr = new Error(`HTTP ${res.status} for ${url}`);
@@ -59,12 +59,12 @@ export async function getCoinByContract(mint) {
 let categoryMapCache = null;
 // Pemetaan nama kategori -> id kategori (untuk /coins/markets?category=).
 export async function getCategoryId(name) {
+  const url = `${cgBase()}/coins/categories/list`;
   if (!categoryMapCache) {
-    const url = `${cgBase()}/coins/categories/list`;
     const list = await fetchJson(url, cgHeaders());
     categoryMapCache = new Map(list.map((c) => [String(c.name).toLowerCase(), c.category_id]));
   }
-  return categoryMapCache.get(String(name).toLowerCase()) ?? null;
+  return { id: categoryMapCache.get(String(name).toLowerCase()) ?? null, url };
 }
 
 // Token teratas satu kategori by market cap — bahan pembanding se-kategori.
@@ -92,7 +92,13 @@ export async function getOnchainToken(mint) {
 // Pool-pool token, diurutkan cadangan USD terbesar dulu (diurutkan di klien).
 export async function getTopPools(mint, limit = 10) {
   const url = `${GT}/networks/solana/tokens/${mint}/pools?page=1`;
-  const json = await fetchJson(url);
+  let json;
+  try {
+    json = await fetchJson(url);
+  } catch (e) {
+    if (e.status === 404) return { data: [], url }; // no pools: still cite the exact URL fetched
+    throw e;
+  }
   const pools = (json?.data ?? [])
     .map((p) => ({
       address: p.attributes?.address,
