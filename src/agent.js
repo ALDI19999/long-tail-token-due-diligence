@@ -37,7 +37,11 @@ export async function runDueDiligence(mint) {
   if (gtPools.url) src('GeckoTerminal — pools', gtPools.url);
 
   // 2) CoinGecko utama (harga/riwayat/kategori). 404 = belum terdaftar, bukan error.
-  const cg = await getCoinByContract(mint).catch(() => ({ data: null, url: null }));
+  let cgLookupFailed = false;
+  const cg = await getCoinByContract(mint).catch(() => {
+    cgLookupFailed = true;
+    return { data: null, url: null };
+  });
   if (cg.url) src('CoinGecko — coin by contract', cg.url);
   const coin = cg.data;
   const md = coin?.market_data ?? null;
@@ -123,6 +127,7 @@ export async function runDueDiligence(mint) {
     holders,
     liquidity,
     coinListed: Boolean(coin),
+    coinLookupFailed: cgLookupFailed,
     priceChange24h: md?.price_change_percentage_24h ?? null,
   });
 
@@ -152,7 +157,7 @@ export async function runDueDiligence(mint) {
       fig('ATH', md ? `${fmtUsd(md.ath?.usd)} (${String(md.ath_date?.usd ?? '').slice(0, 10)})` : '—',
         'CoinGecko REST', cg.url),
       fig('24h volume (token)', fmtUsd(tokenVol24 || null), 'GeckoTerminal', gtToken.url),
-      fig('Circulating supply (RPC)', supplyUi != null ? fmtNum(supplyUi) : '—', 'Solana RPC', mintInfoRes.endpoint),
+      fig('Total supply (RPC)', supplyUi != null ? fmtNum(supplyUi) : '—', 'Solana RPC', mintInfoRes.endpoint),
     ],
     pools,
     liquidity,

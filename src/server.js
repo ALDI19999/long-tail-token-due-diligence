@@ -24,13 +24,13 @@ const home = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 input{width:100%;padding:.6rem;font-size:1rem}button{padding:.6rem 1.2rem;font-size:1rem;margin-top:.6rem}
 footer{margin-top:2.5rem;color:#66707c;font-size:.85rem}</style></head><body>
 <h1>🔎 Token Due-Diligence Agent</h1>
-<p>Masukkan alamat mint token Solana. Agen menyusun memo due-diligence —
-harga &amp; riwayat, likuiditas pool, konsentrasi holder, flag keamanan,
-pembanding se-kategori — dengan <strong>setiap angka tertaut ke sumbernya</strong>.</p>
+<p>Enter a Solana token mint address. The agent builds a due-diligence memo —
+price &amp; history, pool liquidity, holder concentration, security flags,
+category peers — with <strong>every figure linked to its source</strong>.</p>
 <form action="/memo" method="get">
-<input name="mint" placeholder="Contoh: DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 (BONK)" required>
-<button type="submit">Susun memo</button></form>
-<footer>Data by CoinGecko API · Data on-chain via Solana JSON-RPC · Bukan saran keuangan.</footer>
+<input name="mint" placeholder="Example: DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263 (BONK)" required>
+<button type="submit">Build memo</button></form>
+<footer>Data by CoinGecko API · Data on-chain via Solana JSON-RPC · Not financial advice.</footer>
 </body></html>`;
 
 const server = createServer(async (req, res) => {
@@ -58,10 +58,10 @@ const server = createServer(async (req, res) => {
     res.end('Not found');
   } catch (e) {
     res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });
-    res.end(`Gagal menyusun memo: ${e.message}`);
+    res.end(`Failed to build memo: ${e.message}`);
   }
 });
 
 server.listen(config.port, () => {
-  console.log(`Token Due-Diligence Agent jalan di http://localhost:${config.port}`);
+  console.log(`Token Due-Diligence Agent running at http://localhost:${config.port}`);
 });

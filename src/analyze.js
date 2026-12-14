@@ -48,15 +48,15 @@ export function buildFlags(ctx) {
     const { top1Share, top10Share } = ctx.holders;
     if (top10Share > 0.5) {
       add('holder-top10', 'critical', 'Top-10 holders control >50% of supply',
-        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of circulating supply.`,
+        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of total supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     } else if (top10Share > 0.3) {
       add('holder-top10', 'warn', 'Top-10 holders control >30% of supply',
-        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of circulating supply.`,
+        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of total supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     } else {
       add('holder-top10', 'ok', 'Moderate top-10 concentration',
-        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of circulating supply.`,
+        `Top-10 hold ${(top10Share * 100).toFixed(1)}% of total supply.`,
         'Solana RPC getTokenLargestAccounts + getTokenSupply');
     }
     if (top1Share > 0.2) {
@@ -70,7 +70,7 @@ export function buildFlags(ctx) {
     }
   } else {
     add('holders', 'info', 'Holder data unavailable from public RPC',
-      'getTokenLargestAccounts was rate-limited on every public endpoint at fetch time; ' +
+      'getTokenLargestAccounts returned no data from the public endpoints at fetch time; ' +
         'set SOLANA_RPC_URL (e.g. Helius) to read this section. Figures are never guessed.',
       'Solana RPC getTokenLargestAccounts');
   }
@@ -108,11 +108,16 @@ export function buildFlags(ctx) {
     }
   } else {
     add('liquidity', 'info', 'Pool data unavailable',
-      'Token not found on GeckoTerminal at fetch time.', 'GeckoTerminal (CoinGecko Onchain)');
+      'No readable pool data from GeckoTerminal at fetch time (not found or source unavailable).', 'GeckoTerminal (CoinGecko Onchain)');
   }
 
   // --- Listing & volatilitas (CoinGecko REST) ---
-  if (!ctx.coinListed) {
+  if (!ctx.coinListed && ctx.coinLookupFailed) {
+    add('cg-listing', 'info', 'CoinGecko lookup unavailable',
+      'The CoinGecko contract lookup failed at fetch time (e.g. rate limit); ' +
+        'listing status is unknown, not assumed unlisted.',
+      'CoinGecko REST /coins/solana/contract');
+  } else if (!ctx.coinListed) {
     add('cg-listing', 'info', 'Not listed on main CoinGecko',
       'Token is only readable on-chain; no CoinGecko page yet (not curated).',
       'CoinGecko REST /coins/solana/contract');
@@ -122,9 +127,24 @@ export function buildFlags(ctx) {
       `24h change ${ctx.priceChange24h.toFixed(1)}%.`, 'CoinGecko REST market_data');
   }
 
+  // --- Insufficient-data cap: unknown must never read as low risk ---
+  // If neither mint authority nor pool liquidity could be read, there is
+  // nothing verified to base a LOW verdict on (an unknown/non-token
+  // address previously scored 88/100 LOW from info penalties alone).
+  const insufficientData = !ctx.mintInfo && !ctx.liquidity;
+  if (insufficientData) {
+    add('insufficient-data', 'critical', 'Insufficient data to verify this token',
+      'Neither mint authority (Solana RPC) nor pool liquidity (GeckoTerminal) ' +
+        'could be read, so the score is capped and must not be read as low risk.',
+      'Solana RPC + GeckoTerminal');
+  }
+
   // --- Skor risiko deterministik ---
   const breakdown = flags.map((f) => ({ id: f.id, level: f.level, penalty: PENALTY[f.level] }));
-  const score = Math.max(0, 100 - breakdown.reduce((s, b) => s + b.penalty, 0));
-  const band = score >= 80 ? 'LOW' : score >= 55 ? 'MEDIUM' : score >= 30 ? 'HIGH' : 'VERY HIGH';
-  return { flags, score, band, breakdown };
+  let score = Math.max(0, 100 - breakdown.reduce((s, b) => s + b.penalty, 0));
+  if (insufficientData) score = Math.min(score, 29);
+  const band = insufficientData
+    ? 'INSUFFICIENT DATA'
+    : score >= 80 ? 'LOW' : score >= 55 ? 'MEDIUM' : score >= 30 ? 'HIGH' : 'VERY HIGH';
+  return { flags, score, band, breakdown, insufficientData };
 }

@@ -41,7 +41,7 @@ export function renderMarkdown(m) {
     L.push(`- Top-1: **${(m.holders.top1Share * 100).toFixed(2)}%** of supply`);
     L.push(`- Top-10: **${(m.holders.top10Share * 100).toFixed(2)}%** of supply`);
     L.push(`- Top-20: **${(m.holders.top20Share * 100).toFixed(2)}%** of supply`);
-  } else L.push('_Holder data unavailable from public RPC saat pengambilan (rate-limit) — tidak ditebak._');
+  } else L.push('_Holder data unavailable from public RPC at fetch time (rate-limited) — never guessed._');
   L.push('');
   L.push('## Security flags (deterministic rules)');
   for (const f of m.flags) L.push(`- ${flagIcon(f.level)} **${f.title}** — ${f.evidence} _(source: ${f.source})_`);
@@ -79,7 +79,7 @@ export function renderHtml(m) {
     .join('');
   const holderBlock = m.holders
     ? `<p>Top-1: <strong>${(m.holders.top1Share * 100).toFixed(2)}%</strong> · Top-10: <strong>${(m.holders.top10Share * 100).toFixed(2)}%</strong> · Top-20: <strong>${(m.holders.top20Share * 100).toFixed(2)}%</strong> of supply</p>`
-    : '<p><em>Holder data unavailable from public RPC saat pengambilan (rate-limit) — tidak ditebak.</em></p>';
+    : '<p><em>Holder data unavailable from public RPC at fetch time (rate-limited) — never guessed.</em></p>';
   const srcList = m.sources.map((s) => `<li>${esc(s.label)}: <a href="${esc(s.url)}">${esc(s.url)}</a></li>`).join('');
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">

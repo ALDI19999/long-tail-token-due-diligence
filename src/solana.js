@@ -25,7 +25,7 @@ async function rpcCall(method, params) {
       }
     }
   }
-  const err = new Error(`${method} gagal di semua endpoint RPC: ${errors.join(' | ')}`);
+  const err = new Error(`${method} failed on every RPC endpoint: ${errors.join(' | ')}`);
   err.method = method;
   throw err;
 }
@@ -47,7 +47,7 @@ export async function getMintInfo(mint) {
   };
 }
 
-// Suplai beredar (uiAmount) dari RPC.
+// Total supply (uiAmount) from RPC getTokenSupply.
 export async function getTokenSupply(mint) {
   const { data, endpoint } = await rpcCall('getTokenSupply', [mint]);
   return { data: data?.value ?? null, endpoint };

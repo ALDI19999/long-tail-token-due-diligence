@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildFlags } from '../src/analyze.js';
 import { renderMarkdown, renderHtml } from '../src/memo.js';
+import { readFileSync } from 'node:fs';
 
 const cleanCtx = {
   mintInfo: { mintAuthority: null, freezeAuthority: null },
@@ -36,10 +37,13 @@ test('active authorities + thin liquidity are penalized deterministically', () =
   assert.equal(buildFlags(cleanCtx).score, buildFlags(cleanCtx).score);
 });
 
-test('missing data is flagged as info, never guessed', () => {
+test('missing data is never guessed and never reads as low risk', () => {
   const r = buildFlags({ mintInfo: null, holders: null, liquidity: null, coinListed: true, priceChange24h: null });
-  assert.ok(r.flags.every((f) => f.level === 'info'));
   assert.ok(r.flags.some((f) => /never guessed/.test(f.evidence)));
+  // Kill-test: an unknown/non-token address must not score LOW.
+  assert.equal(r.band, 'INSUFFICIENT DATA');
+  assert.ok(r.score <= 29);
+  assert.ok(r.flags.some((f) => f.id === 'insufficient-data'));
 });
 
 test('markdown and HTML memos render in English with attribution', () => {
@@ -56,9 +60,24 @@ test('markdown and HTML memos render in English with attribution', () => {
   const md = renderMarkdown(m);
   assert.match(md, /Risk verdict: LOW — score 100\/100/);
   assert.match(md, /Data by CoinGecko API/);
-  assert.doesNotMatch(md, /Vonis|RENDAH|suplai/);
+  assert.doesNotMatch(md, /Vonis|RENDAH|suplai|saat pengambilan|tidak ditebak/);
+  assert.match(md, /Holder data unavailable from public RPC at fetch time/);
   const html = renderHtml(m);
   assert.match(html, /lang="en"/);
   assert.match(html, /Risk verdict/);
-  assert.doesNotMatch(html, /Vonis|RENDAH|suplai/);
+  assert.doesNotMatch(html, /Vonis|RENDAH|suplai|saat pengambilan|tidak ditebak/);
+});
+
+test('failed CoinGecko lookup is unknown listing, never claimed unlisted', () => {
+  const r = buildFlags({ ...cleanCtx, coinListed: false, coinLookupFailed: true });
+  assert.ok(r.flags.some((f) => f.title === 'CoinGecko lookup unavailable'));
+  assert.ok(!r.flags.some((f) => f.title === 'Not listed on main CoinGecko'));
+  const unlisted = buildFlags({ ...cleanCtx, coinListed: false, coinLookupFailed: false });
+  assert.ok(unlisted.flags.some((f) => f.title === 'Not listed on main CoinGecko'));
+});
+
+test('web UI home and error strings are English', () => {
+  const serverSrc = readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(serverSrc, /Masukkan|Contoh:|Susun memo|Gagal menyusun|Bukan saran/);
+  assert.match(serverSrc, /Enter a Solana token mint address/);
 });

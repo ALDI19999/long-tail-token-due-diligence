@@ -24,6 +24,9 @@ Give the agent any Solana mint address and it autonomously:
 7. **Issues a verdict** — a deterministic risk score (0–100) computed by written,
    auditable rules (`src/analyze.js`). Same data in → same verdict out. Every flag
    in the memo cites the figures that triggered it and the source they came from.
+   If neither mint authority nor pool liquidity can be read, the verdict is
+   capped at **INSUFFICIENT DATA** (score ≤ 29) — an unknown token never
+   reads as low risk.
 
 If a data source is unavailable (e.g. a public RPC rate-limits the holder query),
 the memo says so explicitly and scores the gap — it **never invents a number**.
@@ -74,6 +77,13 @@ no API key):
   applies a small information-gap penalty — it never estimates the number.
   Setting `SOLANA_RPC_URL` to a dedicated RPC (e.g. Helius) in `.env` fixes it;
   the code reads the variable with no other change.
+- **Holder shares are raw largest accounts.** `getTokenLargestAccounts`
+  includes DEX pool vaults and other program accounts, so top-1/10/20
+  shares can overstate human holder concentration; the memo reports the
+  raw on-chain shares; it does not de-duplicate pool accounts.
+- **Category rank is top-10 only.** Peer benchmarking reads the category
+  top 10 by market cap; a subject outside it is reported as not in the
+  top 10, not assigned an invented exact rank.
 - **Public CoinGecko rate limits** add latency (a memo takes ~15–18 s keyless).
   An Analyst/Pro key (`COINGECKO_API_KEY`, 500 RPM) removes most of the waiting;
   the agent works fully without one.
@@ -83,6 +93,9 @@ no API key):
 Requirements: Node.js ≥ 20. No dependencies to install.
 
 ```bash
+# Offline tests — deterministic rules + English memo/UI, no network, no key (6/6)
+npm test
+
 # CLI — print a Markdown memo
 node src/cli.js DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263
 
