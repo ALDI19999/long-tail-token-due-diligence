@@ -7,6 +7,11 @@
 Built for the **Long Tail Hackathon — AI Agents with CoinGecko Data** track
 (CoinGecko × Superteam Earn), during the hackathon window (December 2026).
 
+**Live demo (no key, no install): https://long-tail-token-due-diligence.vercel.app**
+— paste a mint, or try the BONK / WIF / unknown-address examples on the home
+page. The hosted demo runs the exact handler in `src/app.js` (via
+`api/index.js`); there is no separate demo build.
+
 ## What it does
 
 Give the agent any Solana mint address and it autonomously:
